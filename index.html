@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#d32f2f">
+<title>スパルタ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #222222;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    text-align: center;
+    user-select: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 8vw, 38px);
+    line-height: 1.15;
+    letter-spacing: .06em;
+    font-weight: 900;
+  }
+  .screen {
+    flex: 1;
+    width: 100%;
+    max-width: 540px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 2.4dvh, 18px);
+  }
+  .lead { margin: 0; font-size: clamp(16px, 4.6vw, 20px); line-height: 1.5; font-weight: 800; }
+  .message { margin: 0; font-size: clamp(23px, 6.8vw, 31px); line-height: 1.38; font-weight: 900; color: #c62828; }
+  .message.good { color: #222222; }
+  .row { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; width: 100%; }
+  button {
+    font: inherit;
+    font-weight: 900;
+    line-height: 1.25;
+    cursor: pointer;
+    border: 0;
+    transition: transform .08s ease, filter .15s ease;
+  }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 3px solid #2f7fd0; outline-offset: 4px; }
+  .round {
+    --hi: #ff8a7a; --main: #d32f2f; --dark: #8e1414; --fg: #ffffff;
+    width: min(232px, 66vw, 38dvh);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 26%, var(--hi) 0, var(--main) 48%, var(--dark) 115%);
+    color: var(--fg);
+    font-size: clamp(24px, 7vw, 32px);
+    letter-spacing: .03em;
+    box-shadow: 0 11px 0 var(--dark), 0 18px 28px rgba(0,0,0,.20),
+      inset 0 -10px 18px rgba(0,0,0,.18), inset 0 8px 14px rgba(255,255,255,.35);
+  }
+  .round:hover { filter: brightness(1.05); }
+  .round.medium { width: min(200px, 58vw, 31dvh); font-size: clamp(22px, 6.4vw, 29px); }
+  .round.small {
+    width: min(156px, 42vw, 25dvh);
+    font-size: clamp(18px, 5.4vw, 23px);
+    box-shadow: 0 8px 0 var(--dark), 0 14px 22px rgba(0,0,0,.18),
+      inset 0 -8px 14px rgba(0,0,0,.16), inset 0 7px 12px rgba(255,255,255,.35);
+  }
+  .tiny {
+    width: 58px; height: 26px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #aeb8c4, #7d8896);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    box-shadow: 0 3px 0 #5d6877;
+    opacity: .9;
+  }
+  .red   { --hi: #ff8a7a; --main: #d32f2f; --dark: #8e1414; --fg: #ffffff; }
+  .green { --hi: #8be08a; --main: #2e9e4f; --dark: #176b32; --fg: #ffffff; }
+  .blue  { --hi: #8ec9ff; --main: #2f7fd0; --dark: #185a99; --fg: #ffffff; }
+  .gold  { --hi: #ffe08a; --main: #f4b942; --dark: #b97e14; --fg: #3a2400; }
+</style>
+</head>
+<body>
+  <h1>スパルタ</h1>
+  <main class="screen" id="screen"></main>
+<script>
+(function () {
+  var phrases = {
+    short: ['早すぎます。','椅子も温まっていません。','まだ準備運動です。','教科書も驚いています。','飽きるのが早すぎます。','ここからが本番です。','逃げるな、座りなさい。','集中、集中！','まだ何も始まっていません。','鉛筆もまだ眠っています。'],
+    mid: ['ここからです。','悪くない。続けなさい。','まだできます。','手を止めるな。','集中はこれから深くなります。','逃げ道は小さいボタンだけです。','もう少し粘れば景色が変わります。','飽きたところからが勉強です。','座っているだけで偉い。続けなさい。','あと少しで波に乗ります。'],
+    good: ['よくやりました。休憩を許可します。','立派です。胸を張りなさい。','今日のあなたは強い。','ちゃんと積み上がっています。','休憩して、また戻ってきなさい。','すごい集中力です。','スパルタも認めます。','よく粘りました。','その調子です。','休憩はご褒美です。堂々とどうぞ。']
+  };
+  var KEY = 'sparta-state-v1';
+  var defaults = { phase: 'ready', segmentStartedAt: null, isRestart: false, restartCount: 0, boredCount: 0, lastElapsedSec: 0, phrase: '', lastPhrase: '' };
+  var state = load();
+  var screen = document.getElementById('screen');
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return Object.assign({}, defaults, JSON.parse(raw));
+    } catch (e) {}
+    return Object.assign({}, defaults);
+  }
+  function save(next) {
+    state = Object.assign({}, defaults, next);
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    render();
+  }
+  function elapsedSec() {
+    if (!state.segmentStartedAt) return state.lastElapsedSec || 0;
+    return Math.max(0, Math.floor((Date.now() - state.segmentStartedAt) / 1000));
+  }
+  function words(sec) {
+    if (sec < 60) return sec + '秒';
+    var m = Math.floor(sec / 60);
+    if (m < 60) return m + '分';
+    var h = Math.floor(m / 60), r = m % 60;
+    return r ? h + '時間' + r + '分' : h + '時間';
+  }
+  function bind(id, fn) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', fn);
+  }
+  function pickPhrase(sec) {
+    var list = sec < 300 ? phrases.short : (sec < 1500 ? phrases.mid : phrases.good);
+    var choices = list.filter(function (p) { return p !== state.lastPhrase; });
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+  function startFresh() {
+    save({ phase: 'studying', segmentStartedAt: Date.now(), isRestart: false, restartCount: 0, boredCount: 0, lastElapsedSec: 0, phrase: '', lastPhrase: state.lastPhrase || '' });
+  }
+  function restart() {
+    save(Object.assign({}, state, { phase: 'studying', segmentStartedAt: Date.now(), isRestart: true, restartCount: (state.restartCount || 0) + 1 }));
+  }
+  function render() {
+    if (state.phase === 'ready') {
+      screen.innerHTML = '<button class="round green" id="startBtn">勉強を<br>はじめる</button>';
+      bind('startBtn', startFresh);
+      return;
+    }
+    if (state.phase === 'studying') {
+      screen.innerHTML = '<p class="lead">勉強中。まだ終わりじゃない。</p>' +
+        '<button class="round red" id="boredBtn">飽きたら<br>押しなさい</button>';
+      bind('boredBtn', function () {
+        var sec = elapsedSec(), phrase = pickPhrase(sec);
+        save(Object.assign({}, state, { phase: 'bored', lastElapsedSec: sec, boredCount: (state.boredCount || 0) + 1, phrase: phrase, lastPhrase: phrase }));
+      });
+      return;
+    }
+    if (state.phase === 'bored') {
+      var sec = state.lastElapsedSec || 0, msg = '', good = false;
+      var pre = state.isRestart ? '再スタートしてから<br>' : '';
+      if (sec < 900) { msg = pre + 'まだ' + words(sec) + 'しか<br>勉強していません！！'; }
+      else if (sec < 1500) { msg = pre + words(sec) + '。悪くない。'; }
+      else if (sec < 3000) { msg = pre + words(sec) + 'も<br>勉強しました！！'; good = true; }
+      else { msg = pre + words(sec) + '！！<br>立派です。'; good = true; }
+      screen.innerHTML = '<p class="message' + (good ? ' good' : '') + '">' + msg + '</p>' +
+        '<p class="lead">' + (state.phrase || '続けなさい。') + '</p>' + (good
+          ? '<div class="row"><button class="round small gold" id="finishBtn">休憩する</button><button class="round small blue" id="restartBtn">再スタート</button></div>'
+          : '<button class="round medium green" id="restartBtn">再スタート</button><button class="tiny" id="finishBtn">終わる</button>');
+      bind('restartBtn', restart);
+      bind('finishBtn', function () { save(Object.assign({}, state, { phase: 'done' })); });
+      return;
+    }
+    screen.innerHTML = '<p class="message good">おつかれさま！</p>' +
+      '<p class="lead">飽きましたは ' + (state.boredCount || 0) + ' 回でした。</p>' +
+      '<button class="round green" id="againBtn">再スタート</button>';
+    bind('againBtn', startFresh);
+  }
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
