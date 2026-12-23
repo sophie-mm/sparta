@@ -115,9 +115,9 @@
 <script>
 (function () {
   var phrases = {
-    short: ['早すぎます。','椅子も温まっていません。','まだ準備運動です。','教科書も驚いています。','飽きるのが早すぎます。','ここからが本番です。','逃げるな、座りなさい。','集中、集中！','まだ何も始まっていません。','鉛筆もまだ眠っています。'],
-    mid: ['ここからです。','悪くない。続けなさい。','まだできます。','手を止めるな。','集中はこれから深くなります。','逃げ道は小さいボタンだけです。','もう少し粘れば景色が変わります。','飽きたところからが勉強です。','座っているだけで偉い。続けなさい。','あと少しで波に乗ります。'],
-    good: ['よくやりました。休憩を許可します。','立派です。胸を張りなさい。','今日のあなたは強い。','ちゃんと積み上がっています。','休憩して、また戻ってきなさい。','すごい集中力です。','スパルタも認めます。','よく粘りました。','その調子です。','休憩はご褒美です。堂々とどうぞ。']
+    short: ['早すぎます。','椅子も温まっていません。','まだ準備運動です。','教科書も驚いています。','飽きるのが早すぎます。','ここからが本番です。','逃げるな、座りなさい。','集中、集中！','まだ何も始まっていません。','鉛筆もまだ眠っています。',{t:'それだけかよ。弱いな。',a:'r01'},{t:'逃げんな。',a:'r02'},{t:'もう1問だけやれ。',a:'r03'},{t:'座れ。まだ座ってろ。',a:'r04'},{t:'鉛筆、置くな。',a:'r05'},{t:'飽きた？　早い。',a:'r06'},{t:'まだ何もしてないだろ。',a:'r07'},{t:'ここで逃げたら、また明日も逃げるぞ。',a:'r08'},{t:'あと1分だけ粘れ。',a:'r09'},{t:'椅子が泣いてるぞ。',a:'r10'}],
+    mid: ['ここからです。','悪くない。続けなさい。','まだできます。','手を止めるな。','集中はこれから深くなります。','逃げ道は小さいボタンだけです。','もう少し粘れば景色が変わります。','飽きたところからが勉強です。','座っているだけで偉い。続けなさい。','あと少しで波に乗ります。',{t:'ここからだろ。',a:'r11'},{t:'手、止まってるぞ。',a:'r12'},{t:'集中しろ、集中。',a:'r13'},{t:'あと少しで波に乗るぞ。',a:'r14'},{t:'飽きたところからが本番だ。',a:'r15'},{t:'粘れ。話はそれからだ。',a:'r16'},{t:'まだいけるだろ。',a:'r17'},{t:'弱音は後で聞く。',a:'r18'},{t:'座ってるだけで偉い。続けろ。',a:'r19'},{t:'もう1問。ほら、もう1問。',a:'r20'}],
+    good: ['よくやりました。休憩を許可します。','立派です。胸を張りなさい。','今日のあなたは強い。','ちゃんと積み上がっています。','休憩して、また戻ってきなさい。','すごい集中力です。','スパルタも認めます。','よく粘りました。','その調子です。','休憩はご褒美です。堂々とどうぞ。',{t:'よくやった。休んでいいぞ。',a:'r21'},{t:'40分超えは立派だ。',a:'r22'},{t:'スパルタも認める。',a:'r23'},{t:'今日は強いな。',a:'r24'},{t:'休憩は許可する。堂々と休め。',a:'r25'},{t:'よく粘った。胸を張れ。',a:'r26'},{t:'その調子だ。',a:'r27'},{t:'積み上がってるぞ。',a:'r28'},{t:'逃げなかったな。えらい。',a:'r29'},{t:'休んだら、また戻ってこい。',a:'r30'}]
   };
   var KEY = 'sparta-state-v1';
   var defaults = { phase: 'ready', segmentStartedAt: null, isRestart: false, restartCount: 0, boredCount: 0, lastElapsedSec: 0, phrase: '', lastPhrase: '' };
@@ -152,9 +152,19 @@
     if (el) el.addEventListener('click', fn);
   }
   function pickPhrase(sec) {
-    var list = sec < 300 ? phrases.short : (sec < 1500 ? phrases.mid : phrases.good);
-    var choices = list.filter(function (p) { return p !== state.lastPhrase; });
-    return choices[Math.floor(Math.random() * choices.length)];
+    var list = sec < 1200 ? phrases.short : (sec < 2400 ? phrases.mid : phrases.good);
+    var choices = list.filter(function (p) { return (typeof p === 'string' ? p : p.t) !== state.lastPhrase; });
+    var picked = choices[Math.floor(Math.random() * choices.length)];
+    return typeof picked === 'string' ? { t: picked, a: null } : picked;
+  }
+  var voiceAudio = null;
+  function playPhraseAudio(base) {
+    if (!base) return;
+    try {
+      if (voiceAudio) { voiceAudio.pause(); }
+      voiceAudio = new Audio('audio/' + base + '-' + (Math.random() < 0.5 ? 'f' : 'm') + '.mp3');
+      voiceAudio.play().catch(function () {});
+    } catch (e) {}
   }
   function startFresh() {
     save({ phase: 'studying', segmentStartedAt: Date.now(), isRestart: false, restartCount: 0, boredCount: 0, lastElapsedSec: 0, phrase: '', lastPhrase: state.lastPhrase || '' });
@@ -172,17 +182,18 @@
       screen.innerHTML = '<button class="round red" id="boredBtn">飽きたら<br>押しなさい</button>' +
         '<p class="lead">勉強中。まだ終わりじゃない。</p>';
       bind('boredBtn', function () {
-        var sec = elapsedSec(), phrase = pickPhrase(sec);
-        save(Object.assign({}, state, { phase: 'bored', lastElapsedSec: sec, boredCount: (state.boredCount || 0) + 1, phrase: phrase, lastPhrase: phrase }));
+        var sec = elapsedSec(), picked = pickPhrase(sec);
+        save(Object.assign({}, state, { phase: 'bored', lastElapsedSec: sec, boredCount: (state.boredCount || 0) + 1, phrase: picked.t, lastPhrase: picked.t }));
+        playPhraseAudio(picked.a);
       });
       return;
     }
     if (state.phase === 'bored') {
       var sec = state.lastElapsedSec || 0, msg = '', good = false;
       var pre = state.isRestart ? '再スタートしてから<br>' : '';
-      if (sec < 900) { msg = pre + 'まだ' + words(sec) + 'しか<br>勉強していません！！'; }
-      else if (sec < 1500) { msg = pre + words(sec) + '。悪くない。'; }
-      else if (sec < 3000) { msg = pre + words(sec) + 'も<br>勉強しました！！'; good = true; }
+      if (sec < 1200) { msg = pre + 'まだ' + words(sec) + 'しか<br>勉強していません！！'; }
+      else if (sec < 2400) { msg = pre + words(sec) + '。悪くない。'; }
+      else if (sec < 3600) { msg = pre + words(sec) + 'も<br>勉強しました！！'; good = true; }
       else { msg = pre + words(sec) + '！！<br>立派です。'; good = true; }
       screen.innerHTML = (good
           ? '<div class="row"><button class="round small gold" id="finishBtn">休憩する</button><button class="round small blue" id="restartBtn">再スタート</button></div>'
