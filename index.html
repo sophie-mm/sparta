@@ -15,8 +15,8 @@
   body {
     margin: 0;
     background: #ffffff;
-    color: #222222;
-    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    color: #22306e;
+    font-family: "UD Digi Kyokasho NK-R", "UD Digi Kyokasho N-R", "UDデジタル教科書体 NK-R", "UDデジタル教科書体", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
     height: 100dvh;
     overflow: hidden;
     display: flex;
@@ -41,13 +41,15 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    padding-top: clamp(10px, 2.5dvh, 22px);
     gap: clamp(10px, 2.4dvh, 18px);
   }
   .lead { margin: 0; font-size: clamp(16px, 4.6vw, 20px); line-height: 1.5; font-weight: 800; }
-  .message { margin: 0; font-size: clamp(23px, 6.8vw, 31px); line-height: 1.38; font-weight: 900; color: #c62828; }
-  .message.good { color: #222222; }
-  .row { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; width: 100%; }
+  .message { margin: 0; font-size: clamp(23px, 6.8vw, 31px); line-height: 1.38; font-weight: 900; color: #22306e; }
+  .message.good { color: #22306e; }
+  .row { display: flex; justify-content: flex-start;
+    padding-top: clamp(10px, 2.5dvh, 22px); align-items: center; gap: 16px; flex-wrap: wrap; width: 100%; }
   button {
     font: inherit;
     font-weight: 900;
@@ -155,8 +157,8 @@
       return;
     }
     if (state.phase === 'studying') {
-      screen.innerHTML = '<p class="lead">勉強中。まだ終わりじゃない。</p>' +
-        '<button class="round red" id="boredBtn">飽きたら<br>押しなさい</button>';
+      screen.innerHTML = '<button class="round red" id="boredBtn">飽きたら<br>押しなさい</button>' +
+        '<p class="lead">勉強中。まだ終わりじゃない。</p>';
       bind('boredBtn', function () {
         var sec = elapsedSec(), phrase = pickPhrase(sec);
         save(Object.assign({}, state, { phase: 'bored', lastElapsedSec: sec, boredCount: (state.boredCount || 0) + 1, phrase: phrase, lastPhrase: phrase }));
@@ -170,17 +172,19 @@
       else if (sec < 1500) { msg = pre + words(sec) + '。悪くない。'; }
       else if (sec < 3000) { msg = pre + words(sec) + 'も<br>勉強しました！！'; good = true; }
       else { msg = pre + words(sec) + '！！<br>立派です。'; good = true; }
-      screen.innerHTML = '<p class="message' + (good ? ' good' : '') + '">' + msg + '</p>' +
-        '<p class="lead">' + (state.phrase || '続けなさい。') + '</p>' + (good
+      screen.innerHTML = (good
           ? '<div class="row"><button class="round small gold" id="finishBtn">休憩する</button><button class="round small blue" id="restartBtn">再スタート</button></div>'
-          : '<button class="round medium green" id="restartBtn">再スタート</button><button class="tiny" id="finishBtn">終わる</button>');
+          : '<button class="round green" id="restartBtn">再スタート</button>') +
+        '<p class="message' + (good ? ' good' : '') + '">' + msg + '</p>' +
+        '<p class="lead">' + (state.phrase || '続けなさい。') + '</p>' +
+        (good ? '' : '<button class="tiny" id="finishBtn">終わる</button>');
       bind('restartBtn', restart);
       bind('finishBtn', function () { save(Object.assign({}, state, { phase: 'done' })); });
       return;
     }
-    screen.innerHTML = '<p class="message good">おつかれさま！</p>' +
-      '<p class="lead">飽きましたは ' + (state.boredCount || 0) + ' 回でした。</p>' +
-      '<button class="round green" id="againBtn">再スタート</button>';
+    screen.innerHTML = '<button class="round green" id="againBtn">再スタート</button>' +
+      '<p class="message good">おつかれさま！</p>' +
+      '<p class="lead">飽きましたは ' + (state.boredCount || 0) + ' 回でした。</p>';
     bind('againBtn', startFresh);
   }
   render();
